@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>物理模擬實驗室 Physics Lab</title>
+<meta name="description" content="拋體運動、單擺、歐姆定律與光學折射互動模擬">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#0b1220;color:#e8eef7}
+header{padding:22px 16px 8px;text-align:center}h1{margin:0;font-size:1.7rem}.sub{color:#9fb3c8;margin:6px 0}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px;max-width:980px;margin:auto}
+.tab{flex:1;min-width:118px;padding:11px 6px;border:1px solid #2b3d55;background:#142238;color:#cfe0f2;border-radius:12px;cursor:pointer;font-size:.95rem}
+.tab.on{background:#2563eb;color:#fff;border-color:#2563eb}
+main{max-width:980px;margin:auto;padding:0 12px 20px}.panel{display:none;background:#111c2e;border:1px solid #23354d;border-radius:16px;padding:16px}
+.panel.on{display:block}h2{margin:2px 0 6px}.formula{background:#0b2a3a;border-left:4px solid #22d3ee;padding:10px 12px;border-radius:8px;font-family:ui-monospace,monospace;overflow-x:auto;white-space:nowrap}
+canvas{width:100%;height:auto;background:linear-gradient(#0e2238,#0a1626);border:1px solid #2b3d55;border-radius:12px;display:block;margin:12px 0}
+.ctrl{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:640px){.ctrl{grid-template-columns:1fr 1fr}}
+label{display:block;color:#b9cbdd;font-size:.92rem}label b{color:#fff;float:right}
+input[type=range]{width:100%;accent-color:#38bdf8;height:28px}select{width:100%;padding:9px;border-radius:9px;background:#0d1828;color:#fff;border:1px solid #35506f;margin-top:5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px;margin:12px 0}
+.stat{background:#0d1828;border:1px solid #263c57;border-radius:11px;padding:10px}.stat span{display:block;color:#93a9bf;font-size:.8rem}.stat strong{font-size:1.15rem}
+button.act{background:#0ea5e9;color:#fff;border:0;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:.95rem;margin:4px 4px 4px 0}
+button.ghost{background:#1e293b;color:#dbeafe;border:1px solid #3b5878}
+.bar-row{display:grid;grid-template-columns:74px 1fr 76px;gap:8px;align-items:center;margin:7px 0;font-size:.88rem}
+.bar{height:16px;background:#1e293b;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:#f59e0b;transition:width .1s}.bar.ke i{background:#38bdf8}
+.bulbwrap{text-align:center;padding:8px}.bulb{font-size:76px;line-height:1;filter:grayscale(1) brightness(.45);transition:filter .2s}
+.quiz{background:#0d1828;border:1px dashed #3b5878;border-radius:12px;padding:13px;margin-top:14px}
+.quiz button{display:block;width:100%;text-align:left;margin:7px 0;padding:10px;border-radius:9px;background:#16283f;color:#e2e8f0;border:1px solid #35506f;cursor:pointer}
+.quiz button.right{background:#14532d}.quiz button.wrong{background:#7f1d1d}.fb{min-height:1.3em;color:#fde68a}
+footer{max-width:980px;margin:auto;padding:8px 16px 30px;color:#8fa5ba;font-size:.84rem;line-height:1.6}
+.note{color:#fbbf24}
+</style></head><body>
+<header><h1>🔬 物理模擬實驗室</h1><p class="sub">拉動滑桿、觀察即時數值與圖表，親手驗證公式</p></header>
+<nav class="tabs" id="tabs">
+<button class="tab on" data-p="proj">🚀 拋體運動</button><button class="tab" data-p="pend">🕰️ 單擺</button>
+<button class="tab" data-p="circ">💡 電路歐姆定律</button><button class="tab" data-p="opt">🌈 光學折射</button></nav>
+<main>
+<section class="panel on" id="panel-proj"><h2>拋體運動</h2>
+<div class="formula">x=v₀cosθ·t　y=v₀sinθ·t−½gt²　R=v₀²sin2θ/g　H=(v₀sinθ)²/2g　T=2v₀sinθ/g</div>
+<canvas id="cv-proj" width="900" height="380"></canvas>
+<div class="ctrl">
+<label>初速 v₀ <b id="v-v0"></b><input type="range" id="in-v0" min="5" max="80" value="40"></label>
+<label>發射角 θ <b id="v-ang"></b><input type="range" id="in-ang" min="5" max="85" value="45"></label>
+<label>星球（重力）<select id="in-planet"></select></label>
+<label>重力 g <b id="v-g"></b><input type="range" id="in-g" min="1" max="30" step="0.1" value="9.8"></label></div>
+<div class="stats" id="st-proj"></div>
+<button class="act" id="btn-fire">▶ 發射</button><button class="act ghost" id="btn-ghost">👻 保存為對照軌跡</button><button class="act ghost" id="btn-clear-ghost">清除對照</button>
+<p class="note" id="ghost-note"></p><div class="quiz" data-quiz="proj"></div></section>
+
+<section class="panel" id="panel-pend"><h2>單擺</h2>
+<div class="formula">T=2π√(L/g)　f=1/T　E=mgh（小角度近似；質量不影響週期）</div>
+<canvas id="cv-pend" width="900" height="400"></canvas>
+<div class="ctrl">
+<label>擺長 L <b id="v-L"></b><input type="range" id="in-L" min="0.3" max="3" step="0.05" value="1.2"></label>
+<label>重力 g <b id="v-pg"></b><input type="range" id="in-pg" min="1" max="30" step="0.1" value="9.8"></label>
+<label>質量 m <b id="v-m"></b><input type="range" id="in-m" min="0.2" max="5" step="0.1" value="1"></label>
+<label>釋放角 <b id="v-pa"></b><input type="range" id="in-pa" min="5" max="60" value="30"></label></div>
+<div class="stats" id="st-pend"></div>
+<div class="bar-row"><span>動能 KE</span><div class="bar ke"><i id="bar-ke"></i></div><span id="val-ke"></span></div>
+<div class="bar-row"><span>位能 PE</span><div class="bar"><i id="bar-pe"></i></div><span id="val-pe"></span></div>
+<p>實測週期以擺錘連續兩次同向通過最低點的時間量測（模擬中即時更新）。</p>
+<div class="quiz" data-quiz="pend"></div></section>
+
+<section class="panel" id="panel-circ"><h2>電路與歐姆定律</h2>
+<div class="formula">V=IR　串聯 R=R₁+R₂+R₃　並聯 1/R=1/R₁+1/R₂+1/R₃　P=VI=V²/R</div>
+<canvas id="cv-circ" width="900" height="300"></canvas>
+<div class="bulbwrap"><div class="bulb" id="bulb">💡</div><div id="bulb-note"></div></div>
+<div class="ctrl">
+<label>電壓 V <b id="v-V"></b><input type="range" id="in-V" min="1" max="24" step="0.5" value="12"></label>
+<label>連接方式<select id="in-mode"><option value="series">串聯</option><option value="parallel">並聯</option></select></label>
+<label>電阻 R₁ <b id="v-r1"></b><input type="range" id="in-r1" min="1" max="100" value="10"></label>
+<label>電阻 R₂ <b id="v-r2"></b><input type="range" id="in-r2" min="1" max="100" value="20"></label>
+<label>電阻 R₃ <b id="v-r3"></b><input type="range" id="in-r3" min="1" max="100" value="30"></label></div>
+<div class="stats" id="st-circ"></div><div class="quiz" data-quiz="circ"></div></section>
+
+<section class="panel" id="panel-opt"><h2>光學折射（司乃耳定律）</h2>
+<div class="formula">n₁sinθ₁=n₂sinθ₂　臨界角 θc=arcsin(n₂/n₁)（僅 n₁&gt;n₂）</div>
+<canvas id="cv-opt" width="900" height="420"></canvas>
+<div class="ctrl">
+<label>入射介質<select id="in-m1"></select></label><label>折射介質<select id="in-m2"></select></label>
+<label>入射角 θ₁ <b id="v-th"></b><input type="range" id="in-th" min="0" max="89" value="40"></label></div>
+<div class="stats" id="st-opt"></div><p class="note" id="tir-note"></p><div class="quiz" data-quiz="opt"></div></section>
+</main>
+<footer><p>⚠️ 教育用途免責聲明：本站為教學模擬，採用理想化模型（忽略空氣阻力、摩擦、溫度與元件非線性等），數值僅供學習理解，不可作為工程設計、實驗安全或專業決策依據。實際實驗請遵循教師與實驗室安全規範，電路實驗請使用低壓電源。</p>
+<p>物理模擬實驗室 · 純前端運算，資料不離開你的裝置。</p></footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const PLANETS=[{name:"月球",g:1.6},{name:"火星",g:3.7},{name:"地球",g:9.8},{name:"木星",g:24.8}];
+const MEDIA=[{name:"空氣",n:1.00},{name:"水",n:1.33},{name:"玻璃",n:1.50},{name:"鑽石",n:2.42}];
+function projectile(v0,angleDeg,g){const vx=v0*Math.cos(rad(angleDeg)),vy=v0*Math.sin(rad(angleDeg));
+ return{vx,vy,range:v0*v0*Math.sin(2*rad(angleDeg))/g,maxHeight:vy*vy/(2*g),flightTime:2*vy/g};}
+function trajPoint(v0,angleDeg,g,t){return{x:v0*Math.cos(rad(angleDeg))*t,y:v0*Math.sin(rad(angleDeg))*t-0.5*g*t*t};}
+function pendulum(L,g,m,angleDeg){const period=2*Math.PI*Math.sqrt(L/g);
+ const h=L*(1-Math.cos(rad(angleDeg||30)));return{period,freq:1/period,omega:2*Math.PI/period,height:h,energy:m*g*h};}
+function pendulumEnergy(L,g,m,angleDeg,thetaDeg){const total=m*g*L*(1-Math.cos(rad(angleDeg)));
+ const pe=m*g*L*(1-Math.cos(rad(thetaDeg)));return{pe,ke:Math.max(0,total-pe),total};}
+function circuit(V,resistors,mode){const rs=resistors.filter(r=>r>0);
+ const Req=mode==="parallel"?1/rs.reduce((s,r)=>s+1/r,0):rs.reduce((s,r)=>s+r,0);
+ const I=V/Req;return{Req,I,P:V*I,branch:mode==="parallel"?rs.map(r=>V/r):rs.map(()=>I),
+  drops:mode==="parallel"?rs.map(()=>V):rs.map(r=>I*r)};}
+function refraction(n1,n2,theta1Deg){const s=n1*Math.sin(rad(theta1Deg))/n2;
+ const criticalDeg=n1>n2?deg(Math.asin(n2/n1)):null;
+ if(s>1)return{theta2Deg:null,tir:true,criticalDeg};
+ return{theta2Deg:deg(Math.asin(s)),tir:false,criticalDeg};}
+const QUIZZES={
+ proj:[{q:"忽略空氣阻力，初速相同時哪個發射角射程最遠？",opts:["30°","45°","60°"],a:1,why:"R∝sin2θ，θ=45° 時 sin90° 最大。"},
+       {q:"在月球（g 較小）以相同初速與角度發射，射程會？",opts:["變短","不變","變長"],a:2,why:"R=v₀²sin2θ/g，g 越小 R 越大。"}],
+ pend:[{q:"單擺質量加倍（小角度），週期會？",opts:["加倍","不變","變為 √2 倍"],a:1,why:"T=2π√(L/g)，與質量無關。"},
+       {q:"擺長變為 4 倍，週期變為？",opts:["2 倍","4 倍","不變"],a:0,why:"T∝√L，√4=2。"}],
+ circ:[{q:"10Ω 與 20Ω 串聯，總電阻是？",opts:["6.7Ω","15Ω","30Ω"],a:2,why:"串聯直接相加。"},
+       {q:"電壓固定，總電阻減半，功率 P=V²/R 會？",opts:["減半","不變","加倍"],a:2,why:"P 與 R 成反比。"}],
+ opt:[{q:"光從玻璃射向空氣，入射角超過臨界角會？",opts:["全反射","折射角 90° 以上","被吸收"],a:0,why:"超過臨界角發生全內反射。"},
+      {q:"光從空氣進入水（n 較大），折射角比入射角？",opts:["大","小","相等"],a:1,why:"進入光密介質，光線偏向法線。"}]};
+function stat(el,items){el.innerHTML=items.map(([k,v])=>`<div class="stat"><span>${k}</span><strong>${v}</strong></div>`).join("");}
+function ctxOf(id){const c=$(id);try{return c&&c.getContext?c.getContext("2d"):null;}catch(e){return null;}}
+function axes(ctx,W,H){ctx.strokeStyle="#33506f";ctx.lineWidth=1;for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+ for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}}
+/* tabs */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+ document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="panel-"+t.dataset.p));}));
+/* quizzes */
+document.querySelectorAll("[data-quiz]").forEach(box=>{const key=box.dataset.quiz;
+ box.innerHTML="<strong>🧠 小測驗</strong>"+QUIZZES[key].map((q,i)=>
+  `<p>${i+1}. ${q.q}</p>`+q.opts.map((o,j)=>`<button data-q="${i}" data-o="${j}">${"ABC"[j]}. ${o}</button>`).join("")+
+  `<p class="fb" id="fb-${key}-${i}"></p>`).join("");
+ box.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{const q=QUIZZES[key][+b.dataset.q],ok=+b.dataset.o===q.a;
+  b.className=ok?"right":"wrong";$("fb-"+key+"-"+b.dataset.q).textContent=(ok?"✅ 答對！":"❌ 再想想。")+q.why;}));});
+/* ---- projectile ---- */
+let ghost=null,projAnim=null;
+$("in-planet").innerHTML=PLANETS.map(p=>`<option value="${p.g}"${p.name==="地球"?" selected":""}>${p.name} g=${p.g} m/s²</option>`).join("");
+$("in-planet").addEventListener("change",e=>{$("in-g").value=e.target.value;drawProj();});
+function projParams(){return{v0:+$("in-v0").value,ang:+$("in-ang").value,g:+$("in-g").value};}
+function drawProj(tAnim){const{v0,ang,g}=projParams(),r=projectile(v0,ang,g);
+ $("v-v0").textContent=v0+" m/s";$("v-ang").textContent=ang+"°";$("v-g").textContent=g.toFixed(1)+" m/s²";
+ stat($("st-proj"),[["射程 R",r.range.toFixed(1)+" m"],["最大高度 H",r.maxHeight.toFixed(1)+" m"],
+  ["飛行時間 T",r.flightTime.toFixed(2)+" s"],["水平分速 vx",r.vx.toFixed(1)+" m/s"],["垂直分速 vy",r.vy.toFixed(1)+" m/s"]]);
+ const ctx=ctxOf("cv-proj");if(!ctx)return;const W=900,H=380;ctx.clearRect(0,0,W,H);axes(ctx,W,H);
+ const maxX=Math.max(r.range,ghost?ghost.r.range:0,10)*1.08,maxY=Math.max(r.maxHeight,ghost?ghost.r.maxHeight:0,5)*1.25;
+ const X=x=>40+x/maxX*(W-70),Y=y=>H-36-y/maxY*(H-70);
+ ctx.strokeStyle="#64748b";ctx.beginPath();ctx.moveTo(30,H-36);ctx.lineTo(W-20,H-36);ctx.stroke();
+ const curve=(p,color,dash)=>{ctx.strokeStyle=color;ctx.lineWidth=3;ctx.setLineDash(dash||[]);ctx.beginPath();
+  for(let i=0;i<=80;i++){const t=p.r.flightTime*i/80,pt=trajPoint(p.v0,p.ang,p.g,t);
+   i?ctx.lineTo(X(pt.x),Y(Math.max(0,pt.y))):ctx.moveTo(X(pt.x),Y(0));}ctx.stroke();ctx.setLineDash([]);};
+ if(ghost)curve(ghost,"#f472b6",[7,6]);
+ curve({v0,ang,g,r},"#38bdf8");
+ ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(X(r.range),Y(0),6,0,7);ctx.fill();
+ ctx.fillStyle="#e2e8f0";ctx.font="15px sans-serif";ctx.fillText("R="+r.range.toFixed(1)+"m",Math.min(X(r.range)-30,W-110),H-12);
+ ctx.fillText("H="+r.maxHeight.toFixed(1)+"m",X(r.range/2)+8,Y(r.maxHeight)-8);
+ if(tAnim!=null&&tAnim<=r.flightTime){const pt=trajPoint(v0,ang,g,tAnim);
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(X(pt.x),Y(Math.max(0,pt.y)),8,0,7);ctx.fill();}}
+["in-v0","in-ang","in-g"].forEach(id=>$(id).addEventListener("input",()=>drawProj()));
+$("btn-ghost").addEventListener("click",()=>{const p=projParams();ghost={...p,r:projectile(p.v0,p.ang,p.g)};
+ $("ghost-note").textContent=`👻 對照軌跡：v₀=${p.v0} m/s、θ=${p.ang}°、g=${p.g}，射程 ${ghost.r.range.toFixed(1)} m（粉紅虛線）`;drawProj();});
+$("btn-clear-ghost").addEventListener("click",()=>{ghost=null;$("ghost-note").textContent="";drawProj();});
+$("btn-fire").addEventListener("click",()=>{const{v0,ang,g}=projParams(),T=projectile(v0,ang,g).flightTime;
+ const t0=Date.now();cancelAnimationFrame(projAnim);
+ const step=()=>{const t=(Date.now()-t0)/1000;drawProj(Math.min(t,T));if(t<T)projAnim=requestAnimationFrame(step);};step();});
+/* ---- pendulum ---- */
+let pendT0=Date.now(),lastCross=null,measured=null,prevTheta=null;
+function pendParams(){return{L:+$("in-L").value,g:+$("in-pg").value,m:+$("in-m").value,ang:+$("in-pa").value};}
+function resetPend(){pendT0=Date.now();lastCross=null;measured=null;prevTheta=null;}
+["in-L","in-pg","in-m","in-pa"].forEach(id=>$(id).addEventListener("input",resetPend));
+function drawPend(){const{L,g,m,ang}=pendParams(),r=pendulum(L,g,m,ang);
+ $("v-L").textContent=L.toFixed(2)+" m";$("v-pg").textContent=g.toFixed(1)+" m/s²";
+ $("v-m").textContent=m.toFixed(1)+" kg";$("v-pa").textContent=ang+"°";
+ const t=(Date.now()-pendT0)/1000,theta=ang*Math.cos(r.omega*t);
+ if(prevTheta!==null&&prevTheta>0&&theta<=0){if(lastCross!==null)measured=t-lastCross;lastCross=t;}
+ prevTheta=theta;
+ const en=pendulumEnergy(L,g,m,ang,theta);
+ stat($("st-pend"),[["理論週期 T",r.period.toFixed(3)+" s"],["實測週期",measured?measured.toFixed(3)+" s":"量測中…"],
+  ["頻率 f",r.freq.toFixed(3)+" Hz"],["總能量 E",r.energy.toFixed(2)+" J"],["目前角度 θ",theta.toFixed(1)+"°"]]);
+ const pct=v=>r.energy>0?Math.min(100,v/r.energy*100):0;
+ $("bar-ke").style.width=pct(en.ke)+"%";$("bar-pe").style.width=pct(en.pe)+"%";
+ $("val-ke").textContent=en.ke.toFixed(2)+" J";$("val-pe").textContent=en.pe.toFixed(2)+" J";
+ const ctx=ctxOf("cv-pend");if(!ctx)return;const W=900,H=400;ctx.clearRect(0,0,W,H);axes(ctx,W,H);
+ const px=W/2,py=46,len=110+L*78,bx=px+len*Math.sin(rad(theta)),by=py+len*Math.cos(rad(theta));
+ ctx.strokeStyle="#94a3b8";ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,py+len+30);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle="#e2e8f0";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(bx,by);ctx.stroke();
+ ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(bx,by,14+m*4,0,7);ctx.fill();
+ ctx.fillStyle="#e2e8f0";ctx.font="16px sans-serif";ctx.fillText(m.toFixed(1)+" kg",bx+24,by+5);
+ ctx.fillText("T 理論 "+r.period.toFixed(3)+"s"+(measured?"　實測 "+measured.toFixed(3)+"s":""),24,32);}
+/* ---- circuit ---- */
+function drawCirc(){const V=+$("in-V").value,mode=$("in-mode").value;
+ const rs=[+$("in-r1").value,+$("in-r2").value,+$("in-r3").value],r=circuit(V,rs,mode);
+ $("v-V").textContent=V+" V";rs.forEach((x,i)=>$("v-r"+(i+1)).textContent=x+" Ω");
+ stat($("st-circ"),[["等效電阻 Req",r.Req.toFixed(2)+" Ω"],["總電流 I",r.I.toFixed(3)+" A"],["總功率 P",r.P.toFixed(2)+" W"],
+  ...rs.map((x,i)=>[`R${i+1}：${r.branch[i].toFixed(2)}A / ${r.drops[i].toFixed(1)}V`,(r.branch[i]*r.drops[i]).toFixed(2)+" W"])]);
+ const bright=Math.min(1,r.P/60);
+ $("bulb").style.filter=`grayscale(${1-bright}) brightness(${0.45+bright*1.15}) drop-shadow(0 0 ${bright*34}px #fde047)`;
+ $("bulb-note").textContent=`燈泡亮度（依功率 ${r.P.toFixed(1)} W）：${r.P<2?"微弱":r.P<12?"昏暗":r.P<35?"明亮":"非常亮 ⚠️ 注意額定功率"}`;
+ const ctx=ctxOf("cv-circ");if(!ctx)return;const W=900,H=300;ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle="#fbbf24";ctx.lineWidth=3;ctx.strokeRect(150,60,600,180);
+ ctx.fillStyle="#0d1828";ctx.fillRect(410,42,80,36);ctx.fillStyle="#e2e8f0";ctx.font="16px sans-serif";
+ ctx.fillText("電池 "+V+"V",418,65);
+ rs.forEach((x,i)=>{const cx=mode==="series"?250+i*200:450,cy=mode==="series"?240:105+i*62;
+  ctx.fillStyle="#1d4ed8";ctx.fillRect(cx-52,cy-17,104,34);ctx.strokeStyle="#93c5fd";ctx.strokeRect(cx-52,cy-17,104,34);
+  ctx.fillStyle="#fff";ctx.fillText(`R${i+1}=${x}Ω`,cx-32,cy+6);});
+ ctx.fillStyle="#e2e8f0";ctx.fillText(mode==="series"?"串聯：電流處處相同，電壓分配":"並聯：各支路電壓相同，電流分配",300,285);}
+["in-V","in-r1","in-r2","in-r3","in-mode"].forEach(id=>$(id).addEventListener("input",drawCirc));
+/* ---- optics ---- */
+$("in-m1").innerHTML=MEDIA.map((m,i)=>`<option value="${i}"${i===2?" selected":""}>${m.name} n=${m.n.toFixed(2)}</option>`).join("");
+$("in-m2").innerHTML=MEDIA.map((m,i)=>`<option value="${i}"${i===0?" selected":""}>${m.name} n=${m.n.toFixed(2)}</option>`).join("");
+function drawOpt(){const m1=MEDIA[+$("in-m1").value],m2=MEDIA[+$("in-m2").value],th=+$("in-th").value;
+ const r=refraction(m1.n,m2.n,th);$("v-th").textContent=th+"°";
+ stat($("st-opt"),[["入射角 θ₁",th+"°"],["折射角 θ₂",r.tir?"—（全反射）":r.theta2Deg.toFixed(1)+"°"],
+  ["臨界角 θc",r.criticalDeg==null?"無（n₁≤n₂）":r.criticalDeg.toFixed(1)+"°"],["反射角",th+"°"]]);
+ $("tir-note").textContent=r.tir?`🔴 全內反射！入射角 ${th}° > 臨界角 ${r.criticalDeg.toFixed(1)}°，光線不進入${m2.name}。`
+  :(r.criticalDeg!=null?`臨界角 ${r.criticalDeg.toFixed(1)}°：把入射角拉超過它，看看全內反射。`:"由光疏進入光密介質，不會發生全內反射。");
+ const ctx=ctxOf("cv-opt");if(!ctx)return;const W=900,H=420,cx=W/2,cy=H/2,L=270;
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle="rgba(56,189,248,.13)";ctx.fillRect(0,0,W,cy);ctx.fillStyle="rgba(245,158,11,.10)";ctx.fillRect(0,cy,W,cy);
+ ctx.fillStyle="#bae6fd";ctx.font="17px sans-serif";ctx.fillText(m1.name+" n="+m1.n.toFixed(2),24,34);
+ ctx.fillStyle="#fde68a";ctx.fillText(m2.name+" n="+m2.n.toFixed(2),24,H-22);
+ ctx.strokeStyle="#e2e8f0";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(W,cy);ctx.stroke();
+ ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(cx,18);ctx.lineTo(cx,H-18);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillText("法線",cx+8,34);
+ const ray=(angDeg,upper,color)=>{const s=upper?-1:1;ctx.strokeStyle=color;ctx.lineWidth=4;ctx.beginPath();
+  ctx.moveTo(cx-Math.sin(rad(angDeg))*L*(upper?1:-1),cy+s*Math.cos(rad(angDeg))*L);ctx.lineTo(cx,cy);ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,8,0,7);ctx.fillStyle=color;ctx.fill();};
+ /* incident from upper-left, reflected upper-right, refracted lower-right */
+ ctx.strokeStyle="#facc15";ctx.lineWidth=4;ctx.beginPath();
+ ctx.moveTo(cx-Math.sin(rad(th))*L,cy-Math.cos(rad(th))*L);ctx.lineTo(cx,cy);ctx.stroke();
+ ctx.strokeStyle="#94a3b8";ctx.beginPath();ctx.moveTo(cx,cy);
+ ctx.lineTo(cx+Math.sin(rad(th))*L,cy-Math.cos(rad(th))*L);ctx.stroke();
+ if(!r.tir){ctx.strokeStyle="#34d399";ctx.beginPath();ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+Math.sin(rad(r.theta2Deg))*L,cy+Math.cos(rad(r.theta2Deg))*L);ctx.stroke();}
+ ctx.fillStyle="#facc15";ctx.fillText("入射 "+th+"°",cx-Math.sin(rad(th))*L-10,cy-Math.cos(rad(th))*L-8);
+ ctx.fillStyle="#cbd5e1";ctx.fillText("反射 "+th+"°",cx+Math.sin(rad(th))*L-70,cy-Math.cos(rad(th))*L-8);
+ if(!r.tir){ctx.fillStyle="#6ee7b7";ctx.fillText("折射 "+r.theta2Deg.toFixed(1)+"°",cx+Math.sin(rad(r.theta2Deg))*L-40,cy+Math.cos(rad(r.theta2Deg))*L+22);}}
+["in-m1","in-m2","in-th"].forEach(id=>$(id).addEventListener("input",drawOpt));
+drawProj();drawCirc();drawOpt();drawPend();
+setInterval(()=>{if($("panel-pend").classList.contains("on"))drawPend();},50);
+window.__app={PLANETS,MEDIA,QUIZZES,projectile,trajPoint,pendulum,pendulumEnergy,circuit,refraction,
+ getGhost:()=>ghost,projParams,pendParams};
+</script></body></html>
